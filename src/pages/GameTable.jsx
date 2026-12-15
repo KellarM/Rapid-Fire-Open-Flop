@@ -308,8 +308,10 @@ export default function GameTable() {
           gap: 6,
         }}
       >
-        {/* LEFT: Previous Hands */}
-        <div style={{ width: 224, flexShrink: 0, display: 'flex', flexDirection: 'column', height: '100%' }}>
+        {/* LEFT: Previous Hands — same width as the side bet boards (285px).
+             The extra width comes out of the centre column (dealer + card board),
+             which is flex:1 and simply narrows to compensate. */}
+        <div style={{ width: 285, flexShrink: 0, display: 'flex', flexDirection: 'column', height: '100%' }}>
           <PreviousHands history={game.history} />
         </div>
 
