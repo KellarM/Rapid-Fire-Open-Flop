@@ -7,7 +7,7 @@ export default function PreviousHandRow({ hand, index }) {
 
   return (
     <tr
-      className="text-center align-middle text-[11px]"
+      className="text-center align-middle text-[15px]"
       style={{
         background: index % 2 === 0 ? 'var(--theme-strip, rgba(4,18,43,0.7))' : 'transparent',
         borderBottom: '1px solid rgba(197,160,89,0.08)'

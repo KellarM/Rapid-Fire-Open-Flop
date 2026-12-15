@@ -28,13 +28,13 @@ export default function PreviousHands({ history }) {
       <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
         <table className="w-full table-fixed border-collapse" aria-label="Previous hands">
           <colgroup>
-            <col style={{ width: '32%' }} />
-            <col style={{ width: '32%' }} />
+            <col style={{ width: '30%' }} />
+            <col style={{ width: '34%' }} />
             <col style={{ width: '18%' }} />
             <col style={{ width: '18%' }} />
           </colgroup>
           <thead>
-            <tr style={{ color: '#E5B64E', fontSize: 10, fontWeight: 700, letterSpacing: '0.5px' }}>
+            <tr style={{ color: '#E5B64E', fontSize: 12, fontWeight: 700, letterSpacing: '0.5px' }}>
               {['HAND', 'TYPE', 'R/B', 'L/H'].map(label => (
                 <th key={label} scope="col" className="sticky top-0 z-10 px-1 pt-3 pb-3 text-center whitespace-nowrap" style={{ background: 'var(--theme-bg, #050d21)', borderBottom: '1px solid rgba(197,160,89,0.3)' }}>{label}</th>
               ))}
