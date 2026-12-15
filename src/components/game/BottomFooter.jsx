@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Settings, RotateCcw, Info } from 'lucide-react';
-import { CHIPS } from '@/lib/game/useGame';
+import { Settings, RotateCcw, Info, ChevronRight, ChevronLeft } from 'lucide-react';
+import { CHIPS, CHIPS_HIGH } from '@/lib/game/useGame';
 import Chip from '@/components/game/Chip';
 import { formatMoney } from '@/lib/game/cards';
 import { ANTE_STRUCTURES, getStructureById, getSavedStructureId, getAnteTierDescriptions, ANTE_STRUCTURE_EVENT } from '@/lib/game/anteStructures';
@@ -38,6 +38,10 @@ export default function BottomFooter({
   anteStructureId,
 }) {
   const showActions = phase === 'openflop' || phase === 'postturn';
+
+  // ── Second chip level ($1 – $50), revealed with the arrow beside the chips ──
+  const [showHighChips, setShowHighChips] = useState(false);
+  const chipRow = showHighChips ? CHIPS_HIGH : CHIPS;
 
   // ── Ante Structure info bubble ──────────────────────────────────────
   // Reads the active structure from props (live-synced from ToolBar changes
@@ -97,7 +101,7 @@ export default function BottomFooter({
     >
       {/* ── 1. CHIPS ── */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-        {CHIPS.map((chip) => {
+        {chipRow.map((chip) => {
           const active = selectedChip === chip.value;
           return (
             <button
@@ -119,6 +123,22 @@ export default function BottomFooter({
             </button>
           );
         })}
+
+        {/* Arrow — swaps to the $1 – $50 chip level */}
+        <button
+          onClick={() => setShowHighChips(v => !v)}
+          title={showHighChips ? 'Show 1¢ – 50¢ chips' : 'Show $1 – $50 chips'}
+          style={{
+            width: 22, height: 40, flexShrink: 0,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            background: 'rgba(197,160,89,0.15)',
+            border: '1px solid rgba(197,160,89,0.5)',
+            borderRadius: 6, cursor: 'pointer', padding: 0,
+            color: '#e5c158', transition: 'all 0.15s',
+          }}
+        >
+          {showHighChips ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
+        </button>
       </div>
 
       {/* ── 2. PLAYERS BANK — locked at 7-digit width ── */}

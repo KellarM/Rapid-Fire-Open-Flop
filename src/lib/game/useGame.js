@@ -63,6 +63,16 @@ export const CHIPS = [
   { value: 0.01, label: '1¢' }
 ];
 
+// Second level — revealed with the arrow beside the chip row
+export const CHIPS_HIGH = [
+  { value: 50, label: '$50' },
+  { value: 25, label: '$25' },
+  { value: 10, label: '$10' },
+  { value: 5,  label: '$5' },
+  { value: 2,  label: '$2' },
+  { value: 1,  label: '$1' }
+];
+
 // Mobile portrait only — 6 chips in 2 rows of 3
 export const MOBILE_CHIPS = [
   { value: 0.05, label: '5¢' },

@@ -13,6 +13,14 @@ function getChipDef(amount) {
     return { outer: '#BE185D', mid: '#EC4899', edge: '#9D174D', rim: '#831843', shine: '#F9A8D4' };
   } else if (amount <= 1.00) {
     return { outer: '#7F1D1D', mid: '#DC2626', edge: '#991B1B', rim: '#450A0A', shine: '#FBBF24', isLava: true };
+  } else if (amount <= 2) {
+    return { outer: '#6D28D9', mid: '#8B5CF6', edge: '#5B21B6', rim: '#3B0764', shine: '#C4B5FD' };
+  } else if (amount <= 5) {
+    return { outer: '#C2410C', mid: '#F97316', edge: '#9A3412', rim: '#431407', shine: '#FDBA74' };
+  } else if (amount <= 10) {
+    return { outer: '#15803D', mid: '#22C55E', edge: '#166534', rim: '#052E16', shine: '#86EFAC' };
+  } else if (amount <= 25) {
+    return { outer: '#0E7490', mid: '#06B6D4', edge: '#155E75', rim: '#083344', shine: '#A5F3FC' };
   } else {
     return { outer: '#0a0a0a', mid: '#0a0a0a', edge: '#B8860B', rim: '#8B6914', shine: '#0a0a0a', isBlack500: true };
   }
