@@ -283,7 +283,6 @@ export default function RightSidebar({
   const colorRowRef = useRef(null);
   const [colorRowHeight, setColorRowHeight] = useState(null);
   useEffect(() => {
-    if (!mobileLayout) return;
     const el = colorRowRef.current;
     if (!el) return;
     const measure = () => setColorRowHeight(el.getBoundingClientRect().height);
@@ -624,16 +623,16 @@ export default function RightSidebar({
       {/* ■■ RIVER — flex: 2, chip LEFT, text CENTRED, winning side PULSES ■■ */}
       <div style={{
         ...boardPanelStyle,
-        // Desktop: the doubled Match Ante markers in the three headers take
-        // 24px back out of this board, so its bet positions get shorter while
-        // the Hand Ranking and Color positions keep their height.
-        flex: mobileLayout ? 1 : '0 0 calc(20% - 40px)',
+        // Desktop: sized to its own content (header + one row of bet positions
+        // at the exact same height as a Color board position), so the Hand
+        // Ranking and Color boards absorb whatever height is left.
+        flex: mobileLayout ? 1 : '0 0 auto',
         ...(mobileLayout ? { display: 'flex', flexDirection: 'column' } : {}),
       }}>
         <SectionHeader capValue={caps.river} big={!mobileLayout}>RIVER</SectionHeader>
         <div className="grid grid-cols-2" style={{
           flex: 1, minHeight: 0, gap: GAP,
-          alignContent: mobileLayout && colorRowHeight ? 'center' : 'stretch',
+          alignContent: colorRowHeight ? 'center' : 'stretch',
         }}>
           {[
             { side: 'low',  label: 'LOW',  range: '2–7' },
@@ -657,7 +656,7 @@ export default function RightSidebar({
                   cursor: locked ? 'not-allowed' : 'pointer',
                   // Locked to Color's measured row height so both boards' betting
                   // positions are the exact same height, not independently flexed.
-                  ...(mobileLayout && colorRowHeight ? { height: colorRowHeight, flexShrink: 0 } : {}),
+                  ...(colorRowHeight ? { height: colorRowHeight, flexShrink: 0 } : {}),
                 }}
               >
                 {bonusColorRiverMarker(6 + riverIdx)}
@@ -670,8 +669,8 @@ export default function RightSidebar({
                   </span>
                 ) : (
                   <>
-                    <span style={{ color: '#000', fontWeight: 900, fontSize: 13, lineHeight: 1 }}>{b.label}</span>
-                    <span style={{ color: '#1a1a1a', fontWeight: 900, fontSize: 15, lineHeight: 1.15, letterSpacing: '-0.01em' }}>{b.range}</span>
+                    <span style={{ color: '#000', fontWeight: 900, fontSize: 15, lineHeight: 1 }}>{b.label}</span>
+                    <span style={{ color: '#1a1a1a', fontWeight: 900, fontSize: 17, lineHeight: 1.15, letterSpacing: '-0.01em' }}>{b.range}</span>
                   </>
                 )}
                 {locked && (
@@ -682,7 +681,7 @@ export default function RightSidebar({
                       position: 'absolute',
                       // Mobile: centered on the combined single line.
                       // Desktop: centered on the range (second line) as before.
-                      top: mobileLayout ? '50%' : '68%',
+                      top: mobileLayout ? '50%' : '58%',
                       left: '50%',
                       transform: 'translate(-50%, -50%)',
                       width: riverLockSize, height: 'auto',
@@ -694,7 +693,7 @@ export default function RightSidebar({
                   />
                 )}
                 {!locked && (
-                  <span style={{ color: '#000', fontWeight: 900, fontSize: 11, lineHeight: 1 }}>
+                  <span style={{ color: '#000', fontWeight: 900, fontSize: 13, lineHeight: 1 }}>
                     {formatPayout(riverPayout(b.side))}
                   </span>
                 )}
