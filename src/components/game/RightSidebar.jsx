@@ -580,7 +580,14 @@ export default function RightSidebar({
               >
                 {bonusColorRiverMarker(colorIdx)}
                 {bonusBadge(colorIdx, 'colorRiver')}
-                <span style={{ ...colorTextStyle, fontSize: 20, fontWeight: 900, lineHeight: 1 }}>{pos.num}</span>
+                <span style={{ display: 'flex', alignItems: 'baseline', gap: 5 }}>
+                  <span style={{ ...colorTextStyle, fontSize: 20, fontWeight: 900, lineHeight: 1 }}>{pos.num}</span>
+                  {!mobileLayout && (
+                    <span style={{ ...colorTextStyle, fontSize: 11, fontWeight: 800, lineHeight: 1, letterSpacing: '0.04em', textTransform: 'uppercase' }}>
+                      {pos.color}
+                    </span>
+                  )}
+                </span>
                 {locked ? (
                   <img
                     src="https://base44.app/api/apps/69fcabf54838c8e18515a406/files/mp/public/69fcabf54838c8e18515a406/06edfeada_gold_lock_cropped.png"
