@@ -172,12 +172,12 @@ export default function CardBoard({ odds, bets, caps, phase, onPlace, onRemove, 
 
 const capBadgeStyle = {
   background: 'rgba(0,0,0,0.85)',
-  border: '1px solid rgba(234,179,8,0.5)',
+  border: '2px solid rgba(234,179,8,0.5)',
   color: '#fbbf24',
-  fontSize: 10,
+  fontSize: 20,
   fontWeight: 900,
   borderRadius: 99,
-  padding: '1px 7px',
+  padding: '2px 14px',
   whiteSpace: 'nowrap'
 };
 

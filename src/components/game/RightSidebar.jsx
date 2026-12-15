@@ -59,6 +59,22 @@ const capBadgeStyle = {
   padding: '1px 7px',
   whiteSpace: 'nowrap',
 };
+// Desktop: Match Ante markers at double size. The extra height they take is
+// taken back out of the River board's betting positions (see river panel flex).
+const capBadgeStyleBig = {
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  gap: 1,
+  background: 'rgba(0,0,0,0.85)',
+  border: '2px solid rgba(234,179,8,0.5)',
+  color: '#fbbf24',
+  fontWeight: 900,
+  borderRadius: 10,
+  padding: '2px 12px',
+  whiteSpace: 'nowrap',
+  lineHeight: 1,
+};
 // boardPanelStyle is now a function so it reads the CSS variable at render time
 const boardPanelStyle = {
   background: 'var(--theme-bg, #051532)',
@@ -195,7 +211,7 @@ function LeftChip({ amount, onClick }) {
   );
 }
 
-function SectionHeader({ children, capValue }) {
+function SectionHeader({ children, capValue, big = true }) {
   return (
     <div
       className="flex-shrink-0 flex items-center justify-between"
@@ -204,9 +220,14 @@ function SectionHeader({ children, capValue }) {
       <span style={{ ...goldEmbossText, fontSize: 11, fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
         {children}
       </span>
-      {capValue !== undefined && (
+      {capValue !== undefined && (big ? (
+        <span style={capBadgeStyleBig}>
+          <span style={{ fontSize: 9, letterSpacing: '0.08em' }}>MATCH ANTE</span>
+          <span style={{ fontSize: 20 }}>{formatMoney(capValue)}</span>
+        </span>
+      ) : (
         <span style={capBadgeStyle}>Match Ante: {formatMoney(capValue)}</span>
-      )}
+      ))}
     </div>
   );
 }
@@ -428,7 +449,7 @@ export default function RightSidebar({
 
       {/* ■■ HAND RANKING BOARD — flex: 5, chip CENTRED, winning rank PULSES ■■ */}
       <div style={{ ...boardPanelStyle, flex: mobileLayout ? 1 : 5, ...(mobileLayout ? { display: 'flex', flexDirection: 'column' } : {}) }}>
-        <SectionHeader capValue={caps.rank}>{mobileLayout ? "HAND" : "HAND RANKING"}</SectionHeader>
+        <SectionHeader capValue={caps.rank} big={!mobileLayout}>{mobileLayout ? "HAND" : "HAND RANKING"}</SectionHeader>
         <div className="flex flex-col" style={{
           flex: 1, minHeight: 0, gap: GAP,
           // Mobile only: reversed visual order (1 Pair at top, 4 Of A Kind at
@@ -524,7 +545,7 @@ export default function RightSidebar({
         flex: mobileLayout ? '0 0 calc((100% + 36px) * 0.6)' : 3,
         ...(mobileLayout ? { display: 'flex', flexDirection: 'column' } : {}),
       }}>
-        <SectionHeader capValue={caps.color}>{mobileLayout ? "COLOR" : "COLOR BOARD"}</SectionHeader>
+        <SectionHeader capValue={caps.color} big={!mobileLayout}>{mobileLayout ? "COLOR" : "COLOR BOARD"}</SectionHeader>
         <div className="grid grid-cols-2" style={{ flex: 1, minHeight: 0, gap: GAP }}>
           {colorPositions.map((pos, colorIdx) => {
             const locked = colorLocked(pos.key);
@@ -594,8 +615,15 @@ export default function RightSidebar({
       </div>
 
       {/* ■■ RIVER — flex: 2, chip LEFT, text CENTRED, winning side PULSES ■■ */}
-      <div style={{ ...boardPanelStyle, flex: mobileLayout ? 1 : 2, ...(mobileLayout ? { display: 'flex', flexDirection: 'column' } : {}) }}>
-        <SectionHeader capValue={caps.river}>RIVER</SectionHeader>
+      <div style={{
+        ...boardPanelStyle,
+        // Desktop: the doubled Match Ante markers in the three headers take
+        // 24px back out of this board, so its bet positions get shorter while
+        // the Hand Ranking and Color positions keep their height.
+        flex: mobileLayout ? 1 : '0 0 calc(20% - 40px)',
+        ...(mobileLayout ? { display: 'flex', flexDirection: 'column' } : {}),
+      }}>
+        <SectionHeader capValue={caps.river} big={!mobileLayout}>RIVER</SectionHeader>
         <div className="grid grid-cols-2" style={{
           flex: 1, minHeight: 0, gap: GAP,
           alignContent: mobileLayout && colorRowHeight ? 'center' : 'stretch',
@@ -635,8 +663,8 @@ export default function RightSidebar({
                   </span>
                 ) : (
                   <>
-                    <span style={{ color: '#000', fontWeight: 900, fontSize: 15, lineHeight: 1 }}>{b.label}</span>
-                    <span style={{ color: '#1a1a1a', fontWeight: 900, fontSize: 17, lineHeight: 1.2, letterSpacing: '-0.01em' }}>{b.range}</span>
+                    <span style={{ color: '#000', fontWeight: 900, fontSize: 13, lineHeight: 1 }}>{b.label}</span>
+                    <span style={{ color: '#1a1a1a', fontWeight: 900, fontSize: 15, lineHeight: 1.15, letterSpacing: '-0.01em' }}>{b.range}</span>
                   </>
                 )}
                 {locked && (
@@ -659,7 +687,7 @@ export default function RightSidebar({
                   />
                 )}
                 {!locked && (
-                  <span style={{ color: '#000', fontWeight: 900, fontSize: 13, lineHeight: 1 }}>
+                  <span style={{ color: '#000', fontWeight: 900, fontSize: 11, lineHeight: 1 }}>
                     {formatPayout(riverPayout(b.side))}
                   </span>
                 )}
