@@ -217,7 +217,7 @@ function SectionHeader({ children, capValue, big = true }) {
       className="flex-shrink-0 flex items-center justify-between"
       style={{ padding: '0 2px', marginBottom: GAP }}
     >
-      <span style={{ ...goldEmbossText, fontSize: 11, fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+      <span style={{ ...goldEmbossText, fontSize: big ? 16 : 11, fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
         {children}
       </span>
       {capValue !== undefined && (big ? (

@@ -189,7 +189,7 @@ export function SectionTitle({ children, capValue }) {
       style={{ padding: '0 2px' }}>
       
       <span style={{ flex: 1 }} />
-      <span style={{ color: '#E5B64E', fontSize: 11, fontWeight: 700, letterSpacing: '1.5px', textAlign: 'center', flex: 'auto' }}>
+      <span style={{ color: '#E5B64E', fontSize: 18, fontWeight: 800, letterSpacing: '1.5px', textAlign: 'center', flex: 'auto' }}>
         {children}
       </span>
       <span style={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
