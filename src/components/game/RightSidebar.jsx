@@ -669,7 +669,7 @@ export default function RightSidebar({
                   </span>
                 ) : (
                   <>
-                    <span style={{ color: '#000', fontWeight: 900, fontSize: 15, lineHeight: 1 }}>{b.label}</span>
+                    <span style={{ color: '#000', fontWeight: 900, fontSize: 20, lineHeight: 1 }}>{b.label}</span>
                     <span style={{ color: '#1a1a1a', fontWeight: 900, fontSize: 17, lineHeight: 1.15, letterSpacing: '-0.01em' }}>{b.range}</span>
                   </>
                 )}
@@ -681,7 +681,9 @@ export default function RightSidebar({
                       position: 'absolute',
                       // Mobile: centered on the combined single line.
                       // Desktop: centered on the range (second line) as before.
-                      top: mobileLayout ? '50%' : '58%',
+                      // Desktop: dropped into the lower half of the position so
+                      // the LOW / HIGH label above it is never covered.
+                      top: mobileLayout ? '50%' : '70%',
                       left: '50%',
                       transform: 'translate(-50%, -50%)',
                       width: riverLockSize, height: 'auto',
