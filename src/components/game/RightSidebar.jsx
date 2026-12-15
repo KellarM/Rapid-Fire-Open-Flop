@@ -583,7 +583,7 @@ export default function RightSidebar({
                 <span style={{ display: 'flex', alignItems: 'baseline', gap: 5 }}>
                   <span style={{ ...colorTextStyle, fontSize: 20, fontWeight: 900, lineHeight: 1 }}>{pos.num}</span>
                   {!mobileLayout && (
-                    <span style={{ ...colorTextStyle, fontSize: 11, fontWeight: 800, lineHeight: 1, letterSpacing: '0.04em', textTransform: 'uppercase' }}>
+                    <span style={{ ...colorTextStyle, fontSize: 20, fontWeight: 900, lineHeight: 1, letterSpacing: '0.04em', textTransform: 'uppercase' }}>
                       {pos.color}
                     </span>
                   )}
