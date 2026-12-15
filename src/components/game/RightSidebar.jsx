@@ -480,7 +480,7 @@ export default function RightSidebar({
                 className="relative flex items-center justify-between flex-1"
                 style={{ ...style, ...bonusRankStyle(rankIdx), borderRadius: R, padding: '0 8px', minHeight: 0, cursor: locked ? 'not-allowed' : 'pointer' }}
               >
-                <span style={{ color: 'rgba(0,0,0,0.88)', fontWeight: 900, fontSize: 15, lineHeight: 1, WebkitTextStroke: '0.4px currentColor' }}>
+                <span style={{ color: 'rgba(0,0,0,0.88)', fontWeight: 900, fontSize: mobileLayout ? 15 : 19, lineHeight: 1, WebkitTextStroke: '0.4px currentColor' }}>
                   {label}
                 </span>
                 {/* RTP verification badge — top-left, operator tool only */}
