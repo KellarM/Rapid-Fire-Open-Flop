@@ -88,7 +88,7 @@ function CardGroup({ cards, indices, label }) {
 
 
 
-export default function DealerArea({ statusMessage, community = [], phase }) {
+export default function DealerArea({ statusMessage, phaseCue, community = [], phase }) {
   const cards = community;
 
   return (
@@ -111,8 +111,9 @@ export default function DealerArea({ statusMessage, community = [], phase }) {
         boxShadow: '0 0 0 1px #000 inset, 0 0 8px rgba(232,184,75,0.3), 0 2px 8px rgba(0,0,0,0.6)',
         background: 'linear-gradient(90deg, rgba(78,47,0,0.5) 0%, rgba(83,37,0,0.5) 100%)',
         boxSizing: 'border-box',
-        padding: 0,
+        padding: '0 8px', gap: 10,
       }}>
+        {phaseCue && <span className="shrink-0 rounded bg-amber-300 px-2 py-0.5 text-xs font-black text-stone-950">{phaseCue}</span>}
         {statusMessage && (
           <span style={{
             fontFamily: 'Oswald, sans-serif',

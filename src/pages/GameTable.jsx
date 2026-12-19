@@ -226,6 +226,17 @@ export default function GameTable() {
     canDeal   = true;
   }
 
+  const desktopLimits = phase === 'resolved' ? undefined : {
+    card: { label: phase === 'ante' ? 'After flop' : 'Betting closed' },
+    rank: { label: phase === 'ante' ? 'After flop' : 'Betting closed' },
+    color: { label: phase === 'ante' ? 'After flop' : 'Betting closed' },
+    river: { label: 'After turn' },
+    ...guidance.limits,
+  };
+  const phaseCue = phase === 'ante' ? '1 · ANTE' : phase === 'openflop' ? '2 · FLOP BETS' : phase === 'postturn' ? '3 · RIVER BETS' : null;
+  const dealerMessage = phase === 'ante' && game.pricingStatus === 'ready'
+    ? game.ante > 0 ? `Ante ${formatMoney(game.ante)} placed. Press Deal for the flop.` : 'Choose a chip to place your Ante, then press Deal.'
+    : game.statusMessage;
   const viewportTier = useViewportTier();
 
   // ── Mobile portrait layout swap ────────────────────────────────────────
@@ -320,7 +331,8 @@ export default function GameTable() {
         {/* CENTER: Dealer area + Card Board */}
         <div style={{ flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6, height: '100%' }}>
           <DealerArea
-            statusMessage={game.statusMessage}
+            phaseCue={phaseCue}
+            statusMessage={dealerMessage}
             community={game.community}
             revealed={game.revealed}
             phase={phase}
@@ -331,7 +343,7 @@ export default function GameTable() {
               odds={game.flopOdds}
               bets={game.bets}
               caps={game.caps}
-              bettingLimit={guidance.limits?.card}
+              bettingLimit={desktopLimits?.card}
               phase={phase}
               onPlace={handlePlaceBet}
               onRemove={handleRemoveBet}
@@ -352,7 +364,7 @@ export default function GameTable() {
             riverOdds={game.riverOdds}
             bets={game.bets}
             caps={game.caps}
-            bettingLimits={guidance.limits}
+            bettingLimits={desktopLimits}
             boardTotals={game.boardTotals}
           ante={game.ante}
             onPlace={handlePlaceBet}

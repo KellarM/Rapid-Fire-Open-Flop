@@ -198,8 +198,8 @@ export function SectionTitle({ children, capValue, bettingLimit, compact = false
       </span>
       <span style={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
         {bettingLimit ? (
-          <span style={{ ...capBadgeStyle, borderColor: bettingLimit.open ? '#fef08a' : undefined }}>
-            {bettingLimit.open ? `${formatMoney(bettingLimit.amount)} left` : bettingLimit.available ? '$0.00 left' : 'Closed'}
+          <span style={{ ...capBadgeStyle, ...(bettingLimit.open ? { background: '#fef08a', color: '#1a1304' } : {}), ...(bettingLimit.label ? { fontSize: 14 } : {}) }}>
+            {bettingLimit.label ?? (bettingLimit.available ? `${formatMoney(bettingLimit.amount)} left` : 'Closed')}
           </span>
         ) : capValue !== undefined && <span style={capBadgeStyle}>Match Ante: {formatMoney(capValue)}</span>}
       </span>

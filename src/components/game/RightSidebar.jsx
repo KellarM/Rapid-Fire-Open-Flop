@@ -212,9 +212,9 @@ function LeftChip({ amount, onClick }) {
 }
 
 function SectionHeader({ children, capValue, bettingLimit, big = true }) {
-  const badgeLabel = bettingLimit ? (bettingLimit.available ? 'LEFT TO BET' : 'CLOSED') : 'MATCH ANTE';
+  const badgeLabel = bettingLimit?.label ?? (bettingLimit ? (bettingLimit.available ? 'LEFT TO BET' : 'CLOSED') : 'MATCH ANTE');
   const badgeAmount = bettingLimit ? bettingLimit.amount : capValue;
-  const pill = bettingLimit?.open ? { borderColor: '#fef08a' } : {};
+  const pill = bettingLimit?.open ? { borderColor: '#fef08a', background: '#fef08a', color: '#1a1304' } : {};
   return (
     <div
       className="flex-shrink-0 flex items-center justify-between"
@@ -223,7 +223,9 @@ function SectionHeader({ children, capValue, bettingLimit, big = true }) {
       <span style={{ ...goldEmbossText, fontSize: big ? 20 : 11, fontWeight: 800, letterSpacing: '0.04em', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
         {children}
       </span>
-      {badgeAmount !== undefined && (big ? (
+      {bettingLimit?.label ? (
+        <span style={{ ...capBadgeStyleBig, fontSize: 12, minHeight: 38, justifyContent: 'center' }}>{badgeLabel}</span>
+      ) : badgeAmount !== undefined && (big ? (
         <span style={{ ...capBadgeStyleBig, ...pill }}>
           <span style={{ fontSize: 9, letterSpacing: '0.08em' }}>{badgeLabel}</span>
           <span style={{ fontSize: 20 }}>{bettingLimit && !bettingLimit.available ? '—' : formatMoney(badgeAmount)}</span>
