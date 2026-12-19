@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useGame, loadStatsValue, saveStatsValue, clearStatsValue } from '@/lib/game/useGame';
 import { formatMoney } from '@/lib/game/cards';
+import { bettingGuidance } from '@/lib/game/bettingGuidance';
 import { useGameSounds } from '@/lib/game/useGameSounds';
 import PreviousHands from '@/components/game/PreviousHands';
 import DealerArea from '@/components/game/DealerArea';
@@ -205,6 +206,7 @@ export default function GameTable() {
   let subLabel  = 'PLACE AN ANTE TO DEAL';
   let mobileInstruction = 'PLACE AN ANTE TO DEAL';
   let canDeal   = false;
+  const guidance = bettingGuidance(game);
   if (phase === 'ante') {
     subLabel = game.ante > 0
       ? `ANTE ${formatMoney(game.ante)} — PRESS TO DEAL FLOP`
@@ -214,15 +216,13 @@ export default function GameTable() {
     if (game.pricingStatus !== 'ready') subLabel = mobileInstruction = game.statusMessage;
   } else if (phase === 'openflop') {
     dealLabel = 'DEAL TURN';
-    subLabel  = game.selectedChip
-      ? 'PLACE BETS ON ANY BOARD — THEN DEAL TURN'
-      : 'SELECT A CHIP, THEN PLACE BETS ON ANY BOARD';
-    mobileInstruction = 'PLACE BETS ON ANY BOARD — THEN DEAL TURN';
+    subLabel = guidance.message;
+    mobileInstruction = guidance.mobileMessage;
     canDeal   = !game.computing;
   } else if (phase === 'postturn') {
     dealLabel = 'DEAL RIVER';
-    subLabel  = 'PLACE RIVER BET OR DEAL NOW';
-    mobileInstruction = subLabel;
+    subLabel = guidance.message;
+    mobileInstruction = guidance.mobileMessage;
     canDeal   = true;
   }
 
@@ -262,6 +262,7 @@ export default function GameTable() {
         dealLabel={dealLabel}
         subLabel={subLabel}
         mobileInstruction={mobileInstruction}
+        bettingLimits={guidance.limits}
         canDeal={canDeal}
         handlePlaceBet={handlePlaceBet}
         handleRemoveBet={handleRemoveBet}
@@ -330,6 +331,7 @@ export default function GameTable() {
               odds={game.flopOdds}
               bets={game.bets}
               caps={game.caps}
+              bettingLimit={guidance.limits?.card}
               phase={phase}
               onPlace={handlePlaceBet}
               onRemove={handleRemoveBet}
@@ -350,6 +352,7 @@ export default function GameTable() {
             riverOdds={game.riverOdds}
             bets={game.bets}
             caps={game.caps}
+            bettingLimits={guidance.limits}
             boardTotals={game.boardTotals}
           ante={game.ante}
             onPlace={handlePlaceBet}

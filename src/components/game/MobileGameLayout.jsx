@@ -123,7 +123,7 @@ export default function MobileGameLayout({
   showSettings, setShowSettings,
   showHowToPlay, setShowHowToPlay,
   showGameRules, setShowGameRules,
-  dealLabel, subLabel, mobileInstruction, canDeal,
+  dealLabel, subLabel, mobileInstruction, canDeal, bettingLimits,
   handlePlaceBet, handleRemoveBet, handleDeal, handleRevealClick,
   handleBonusPulse, handleBonusLand, handleBonusComplete,
   onFold, onClearBets, onNewHand,
@@ -243,6 +243,7 @@ export default function MobileGameLayout({
           odds={game.flopOdds}
           bets={game.bets}
           caps={game.caps}
+          bettingLimit={bettingLimits?.card}
           phase={phase}
           onPlace={handlePlaceBet}
           onRemove={handleRemoveBet}
@@ -265,6 +266,7 @@ export default function MobileGameLayout({
         riverOdds={game.riverOdds}
         bets={game.bets}
         caps={game.caps}
+        bettingLimits={bettingLimits}
         boardTotals={game.boardTotals}
         ante={game.ante}
         onPlace={handlePlaceBet}
@@ -718,6 +720,7 @@ export default function MobileGameLayout({
             riverOdds={game.riverOdds}
             bets={game.bets}
             caps={game.caps}
+            bettingLimits={bettingLimits}
             boardTotals={game.boardTotals}
             ante={game.ante}
             onPlace={handlePlaceBet}

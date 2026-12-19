@@ -407,7 +407,7 @@ export default function BottomFooter({
         <span style={{
           color: '#FFD700', fontSize: 16, fontWeight: 700,
           fontFamily: "'Playfair Display', serif",
-          letterSpacing: '0.5px', whiteSpace: 'nowrap',
+          letterSpacing: '0.5px', whiteSpace: phase === 'openflop' || phase === 'postturn' ? 'normal' : 'nowrap',
           display: 'block', textAlign: 'center',
         }}>
           {subLabel}

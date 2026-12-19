@@ -767,9 +767,9 @@ export function useGame() {
       if (leadingRankName && leadingHandIds.length > 0) {
         const leaderHand = FIXED_HANDS.find(h => h.id === leadingHandIds[0]);
         const leaderLabel = leaderHand ? leaderHand.label : '';
-        return `Turn: ${turnStr} — ${leaderLabel} leads (${leadingRankName}) — River bet open! LOW 2–7 or HIGH 8–A.`;
+        return `Turn: ${turnStr} — ${leaderLabel} leads (${leadingRankName}).`;
       }
-      return `Turn: ${turnStr} — Place River bet (LOW 2–7 or HIGH 8–A), then deal River.`;
+      return `Turn: ${turnStr}.`;
     }
     if (phase === 'resolved') {
       if (!result) return 'Round resolved.';

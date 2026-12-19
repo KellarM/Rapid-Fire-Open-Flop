@@ -88,7 +88,7 @@ function injectStyles() {
   `;
 }
 
-export default function CardBoard({ odds, bets, caps, phase, onPlace, onRemove, compact = false,
+export default function CardBoard({ odds, bets, caps, bettingLimit, phase, onPlace, onRemove, compact = false,
   handEvals = {}, leadingHandIds = [], winnerHandIds = [], bonusPulse = null, rtpChecks = null }) {
 
   useEffect(() => {injectStyles();}, []);
@@ -117,7 +117,7 @@ export default function CardBoard({ odds, bets, caps, phase, onPlace, onRemove, 
       className="rounded-lg flex flex-col"
       style={{
         background: 'var(--theme-bg, #051532)',
-        border: '3px solid #e8b84b',
+        border: bettingLimit?.open ? '3px solid #fef08a' : '3px solid #e8b84b',
         boxShadow: '0 0 0 1px #000 inset, 0 0 8px rgba(232,184,75,0.3), 0 2px 8px rgba(0,0,0,0.6)',
         flex: '1 1 0',
         minHeight: 0,
@@ -125,7 +125,11 @@ export default function CardBoard({ odds, bets, caps, phase, onPlace, onRemove, 
         padding: compact ? '4px' : '12px'
       }}>
       
-      {compact ? null : <SectionTitle capValue={caps ? caps.card : undefined}>CARD BOARD — HAND POSITIONS</SectionTitle>}
+      {(!compact || bettingLimit) && (
+        <SectionTitle capValue={caps?.card} bettingLimit={bettingLimit} compact={compact}>
+          {compact ? 'CARD BOARD' : 'CARD BOARD — HAND POSITIONS'}
+        </SectionTitle>
+      )}
 
       <div
         className="grid grid-cols-5 grid-rows-2"
@@ -181,11 +185,11 @@ const capBadgeStyle = {
   whiteSpace: 'nowrap'
 };
 
-export function SectionTitle({ children, capValue }) {
+export function SectionTitle({ children, capValue, bettingLimit, compact = false }) {
   const formatMoney = (v) => v !== undefined ? '$' + v.toFixed(2) : '';
   return (
     <div
-      className="flex items-center justify-between flex-shrink-0 mb-2"
+      className={`flex items-center justify-between flex-shrink-0 ${compact ? 'mb-1' : 'mb-2'}`}
       style={{ padding: '0 2px' }}>
       
       <span style={{ flex: 1 }} />
@@ -193,9 +197,11 @@ export function SectionTitle({ children, capValue }) {
         {children}
       </span>
       <span style={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
-        {capValue !== undefined &&
-        <span style={capBadgeStyle}>Match Ante: {formatMoney(capValue)}</span>
-        }
+        {bettingLimit ? (
+          <span style={{ ...capBadgeStyle, borderColor: bettingLimit.open ? '#fef08a' : undefined }}>
+            {bettingLimit.open ? `${formatMoney(bettingLimit.amount)} left` : bettingLimit.available ? '$0.00 left' : 'Closed'}
+          </span>
+        ) : capValue !== undefined && <span style={capBadgeStyle}>Match Ante: {formatMoney(capValue)}</span>}
       </span>
     </div>);
 

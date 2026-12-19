@@ -211,7 +211,10 @@ function LeftChip({ amount, onClick }) {
   );
 }
 
-function SectionHeader({ children, capValue, big = true }) {
+function SectionHeader({ children, capValue, bettingLimit, big = true }) {
+  const badgeLabel = bettingLimit ? (bettingLimit.available ? 'LEFT TO BET' : 'CLOSED') : 'MATCH ANTE';
+  const badgeAmount = bettingLimit ? bettingLimit.amount : capValue;
+  const pill = bettingLimit?.open ? { borderColor: '#fef08a' } : {};
   return (
     <div
       className="flex-shrink-0 flex items-center justify-between"
@@ -220,13 +223,13 @@ function SectionHeader({ children, capValue, big = true }) {
       <span style={{ ...goldEmbossText, fontSize: big ? 20 : 11, fontWeight: 800, letterSpacing: '0.04em', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
         {children}
       </span>
-      {capValue !== undefined && (big ? (
-        <span style={capBadgeStyleBig}>
-          <span style={{ fontSize: 9, letterSpacing: '0.08em' }}>MATCH ANTE</span>
-          <span style={{ fontSize: 20 }}>{formatMoney(capValue)}</span>
+      {badgeAmount !== undefined && (big ? (
+        <span style={{ ...capBadgeStyleBig, ...pill }}>
+          <span style={{ fontSize: 9, letterSpacing: '0.08em' }}>{badgeLabel}</span>
+          <span style={{ fontSize: 20 }}>{bettingLimit && !bettingLimit.available ? '—' : formatMoney(badgeAmount)}</span>
         </span>
       ) : (
-        <span style={capBadgeStyle}>Match Ante: {formatMoney(capValue)}</span>
+        <span style={{ ...capBadgeStyle, ...pill }}>{bettingLimit ? (bettingLimit.available ? `${formatMoney(badgeAmount)} left` : 'Closed') : `Match Ante: ${formatMoney(badgeAmount)}`}</span>
       ))}
     </div>
   );
@@ -255,7 +258,7 @@ function withHighlight(baseStyle, isLeading, isWinner, isResolved) {
 }
 
 export default function RightSidebar({
-  phase, flopOdds, riverOdds, bets, caps, onPlace, onRemove,
+  phase, flopOdds, riverOdds, bets, caps, bettingLimits, onPlace, onRemove,
   leadingRankLabel = null, winnerRankLabel = null,
   leadingColorKeys = [], winnerColorKeys = [],
   leadingRiverSide = null, winnerRiverSide = null,
@@ -447,8 +450,8 @@ export default function RightSidebar({
     <div className={mobileLayout ? "flex h-full" : "flex flex-col h-full"} style={{ gap: GAP }}>
 
       {/* ■■ HAND RANKING BOARD — flex: 5, chip CENTRED, winning rank PULSES ■■ */}
-      <div style={{ ...boardPanelStyle, flex: mobileLayout ? 1 : 5, ...(mobileLayout ? { display: 'flex', flexDirection: 'column' } : {}) }}>
-        <SectionHeader capValue={caps.rank} big={!mobileLayout}>{mobileLayout ? "HAND" : "HAND RANKING"}</SectionHeader>
+      <div style={{ ...boardPanelStyle, ...(bettingLimits?.rank?.open ? { borderColor: '#fef08a' } : {}), flex: mobileLayout ? 1 : 5, ...(mobileLayout ? { display: 'flex', flexDirection: 'column' } : {}) }}>
+        <SectionHeader capValue={caps.rank} bettingLimit={bettingLimits?.rank} big={!mobileLayout}>{mobileLayout ? "HAND" : "HAND RANKING"}</SectionHeader>
         <div className="flex flex-col" style={{
           flex: 1, minHeight: 0, gap: GAP,
           // Mobile only: reversed visual order (1 Pair at top, 4 Of A Kind at
@@ -536,6 +539,7 @@ export default function RightSidebar({
       {/* ■■ COLOR BOARD — flex: 3, chip LEFT, text CENTRED, winning color PULSES ■■ */}
       <div style={{
         ...boardPanelStyle,
+        ...(bettingLimits?.color?.open ? { borderColor: '#fef08a' } : {}),
         // Locked to its ORIGINAL absolute height: 3/5 of the column height as
         // it existed before the Player Area was expanded, total delta now 36px
         // (original footer 34px -> target 70px, per Michael's diagram measurement).
@@ -544,7 +548,7 @@ export default function RightSidebar({
         flex: mobileLayout ? '0 0 calc((100% + 36px) * 0.6)' : 3,
         ...(mobileLayout ? { display: 'flex', flexDirection: 'column' } : {}),
       }}>
-        <SectionHeader capValue={caps.color} big={!mobileLayout}>{mobileLayout ? "COLOR" : "COLOR BOARD"}</SectionHeader>
+        <SectionHeader capValue={caps.color} bettingLimit={bettingLimits?.color} big={!mobileLayout}>{mobileLayout ? "COLOR" : "COLOR BOARD"}</SectionHeader>
         <div className="grid grid-cols-2" style={{ flex: 1, minHeight: 0, gap: GAP }}>
           {colorPositions.map((pos, colorIdx) => {
             const locked = colorLocked(pos.key);
@@ -624,13 +628,14 @@ export default function RightSidebar({
       {/* ■■ RIVER — flex: 2, chip LEFT, text CENTRED, winning side PULSES ■■ */}
       <div style={{
         ...boardPanelStyle,
+        ...(bettingLimits?.river?.open ? { borderColor: '#fef08a' } : {}),
         // Desktop: sized to its own content (header + one row of bet positions
         // at the exact same height as a Color board position), so the Hand
         // Ranking and Color boards absorb whatever height is left.
         flex: mobileLayout ? 1 : '0 0 auto',
         ...(mobileLayout ? { display: 'flex', flexDirection: 'column' } : {}),
       }}>
-        <SectionHeader capValue={caps.river} big={!mobileLayout}>RIVER</SectionHeader>
+        <SectionHeader capValue={caps.river} bettingLimit={bettingLimits?.river} big={!mobileLayout}>RIVER</SectionHeader>
         <div className="grid grid-cols-2" style={{
           flex: 1, minHeight: 0, gap: GAP,
           alignContent: colorRowHeight ? 'center' : 'stretch',
