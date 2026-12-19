@@ -115,8 +115,8 @@ function Quadrant({ title, wins, placedBets = [], accentColor }) {
         /* Win rows */
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4, overflow: 'visible' }}>
           {wins.map((win, idx) => {
-            const profit = Math.round(win.amt * win.payout * 100) / 100;
-            const total  = win.amt + profit;
+            const total = win.credit;
+            const profit = total - win.amt;
             return (
               <div
                 key={idx}
@@ -253,7 +253,7 @@ export default function ResultOverlay({ result, ante = 0, bonus = null, onClose 
   const cardWins  = details.card
     .filter(d => d.won)
     .map(d => {
-      const win = { label: getHandLabel(d.id), cards: getHandCards(d.id), amt: d.amt, payout: d.payout };
+      const win = { label: getHandLabel(d.id), cards: getHandCards(d.id), amt: d.amt, payout: d.payout, credit: d.credit };
       if (bonus?.cardWon && Number(d.id) === (bonus.cardIdx + 1)) {
         win.bonusMult = bonus.cardMult;
         win.bonusPayout = bonus.cardPayout;
@@ -264,7 +264,7 @@ export default function ResultOverlay({ result, ante = 0, bonus = null, onClose 
   const rankWins  = details.rank
     .filter(d => d.won)
     .map(d => {
-      const win = { label: d.label, amt: d.amt, payout: d.payout };
+      const win = { label: d.label, amt: d.amt, payout: d.payout, credit: d.credit };
       if (bonus?.rankWon && d.label === RANK_BONUS_POSITIONS[bonus.rankIdx]) {
         win.bonusMult = bonus.rankMult;
         win.bonusPayout = bonus.rankPayout;
@@ -275,7 +275,7 @@ export default function ResultOverlay({ result, ante = 0, bonus = null, onClose 
   const colorWins = details.color
     .filter(d => d.won)
     .map(d => {
-      const win = { label: `Color ${d.k}`, amt: d.amt, payout: d.payout };
+      const win = { label: `Color ${d.k}`, amt: d.amt, payout: d.payout, credit: d.credit };
       if (bonus?.colorRiverWon && bonus.colorRiverIdx < 6 && d.k === COLOR_RIVER_BONUS_POSITIONS[bonus.colorRiverIdx]) {
         win.bonusMult = bonus.colorRiverMult;
         win.bonusPayout = bonus.colorRiverPayout;
@@ -286,7 +286,7 @@ export default function ResultOverlay({ result, ante = 0, bonus = null, onClose 
   const riverWins = (Array.isArray(details.river) ? details.river : [])
     .filter(r => r.won)
     .map(r => {
-      const win = { label: `River ${r.side?.toUpperCase()}`, amt: r.amt, payout: r.payout };
+      const win = { label: `River ${r.side?.toUpperCase()}`, amt: r.amt, payout: r.payout, credit: r.credit };
       if (bonus?.colorRiverWon && bonus.colorRiverIdx >= 6 && r.side === COLOR_RIVER_BONUS_POSITIONS[bonus.colorRiverIdx]) {
         win.bonusMult = bonus.colorRiverMult;
         win.bonusPayout = bonus.colorRiverPayout;

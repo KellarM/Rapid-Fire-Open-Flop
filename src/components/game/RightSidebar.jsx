@@ -577,6 +577,7 @@ export default function RightSidebar({
                 className="relative flex flex-col items-center justify-center"
                 style={{ ...style, ...bonusColorRiverStyle(colorIdx), borderRadius: R, minHeight: 0, cursor: locked ? 'not-allowed' : 'pointer' }}
               >
+                {!locked && <RtpBadge check={rtpChecks?.color?.[pos.key]} size={13} />}
                 {bonusColorRiverMarker(colorIdx)}
                 {bonusBadge(colorIdx, 'colorRiver')}
                 <span style={{ display: 'flex', alignItems: 'baseline', gap: 5 }}>
@@ -659,6 +660,7 @@ export default function RightSidebar({
                   ...(colorRowHeight ? { height: colorRowHeight, flexShrink: 0 } : {}),
                 }}
               >
+                {!locked && <RtpBadge check={rtpChecks?.river?.[b.side]} size={13} />}
                 {bonusColorRiverMarker(6 + riverIdx)}
                 {bonusBadge(6 + riverIdx, 'colorRiver')}
                 {/* Mobile: combined onto ONE line (device is only 2 text-rows tall).

@@ -1,6 +1,7 @@
 // Round settlement: compute winnings for all placed bets given the resolved board.
 
 import { resolveRound } from './oddsEngine';
+import { tieShare } from './positionPrice';
 import { isLowRank, CAT_TO_LABEL, SUIT_SYMBOL, cardColor } from './cards';
 
 const TYPE_DISPLAY = {
@@ -53,10 +54,10 @@ export function settleRound(community, hands, bets, flopOdds, riverOdds) {
       const isWinner = res.winners.includes(numId);
       if (isWinner && oddsEntry && oddsEntry.payout != null) {
         let payout = oddsEntry.payout;
-        if (numWinners > 1) payout = ((payout + 1) / 2) * 1.05 - 1;
+        if (numWinners > 1) payout = (payout + 1) * tieShare - 1;
         const winAmt = Math.round(amt * (payout + 1) * 100) / 100;
         winnings += winAmt;
-        details.card.push({ id: numId, amt, payout, won: true });
+        details.card.push({ id: numId, amt, payout, credit: winAmt, won: true });
       } else {
         details.card.push({ id: numId, amt, payout: null, won: false });
       }
@@ -79,7 +80,7 @@ export function settleRound(community, hands, bets, flopOdds, riverOdds) {
         const payout = flopOdds.rankOdds[label].payout;
         const winAmt = Math.round(amt * (payout + 1) * 100) / 100;
         winnings += winAmt;
-        details.rank.push({ label, amt, payout, won: true });
+        details.rank.push({ label, amt, payout, credit: winAmt, won: true });
       } else {
         details.rank.push({ label, amt, payout: null, won: false });
       }
@@ -98,7 +99,7 @@ export function settleRound(community, hands, bets, flopOdds, riverOdds) {
       const payout = flopOdds.colorOdds[k].payout;
       const winAmt = Math.round(amt * (payout + 1) * 100) / 100;
       winnings += winAmt;
-      details.color.push({ k, amt, payout, won: true });
+      details.color.push({ k, amt, payout, credit: winAmt, won: true });
     } else {
       details.color.push({ k, amt, payout: null, won: false });
     }
@@ -116,7 +117,7 @@ export function settleRound(community, hands, bets, flopOdds, riverOdds) {
         const payout = riverOdds[side].payout;
         const winAmt = Math.round(amt * (payout + 1) * 100) / 100;
         winnings += winAmt;
-        details.river.push({ side, amt, payout, won: true });
+        details.river.push({ side, amt, payout, credit: winAmt, won: true });
       } else {
         details.river.push({ side, amt, payout: null, won: false });
       }

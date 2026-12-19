@@ -5,10 +5,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.50';
 // by the operator on one device and published applies to every device,
 // instead of being trapped in that browser's localStorage.
 //
-// Uses the service role for both read and write: the game is a public app
-// (no login required to play) and the operator manages config via a hidden
-// toolbar hotkey, so we cannot require an authenticated admin session here.
-// The hidden hotkey is the gate, same as the previous localStorage design.
+// Return only public game parameters. Changing payout targets requires an admin.
 const DEFAULT_ANTE_STRUCTURE_ID = 'C';
 const DEFAULT_CASCADE_ENABLED = false;
 const DEFAULT_RTP_TOOL_ENABLED = false;
@@ -56,11 +53,14 @@ export default async function(req: Request): Promise<Response> {
       if (typeof body.rtpToolEnabled === 'boolean') {
         update.rtpToolEnabled = body.rtpToolEnabled;
       }
-      if (typeof body.cardRtpTarget === 'number' && body.cardRtpTarget > 0 && body.cardRtpTarget <= 100) {
-        update.cardRtpTarget = body.cardRtpTarget;
-      }
-      if (typeof body.rankRtpTarget === 'number' && body.rankRtpTarget > 0 && body.rankRtpTarget <= 100) {
-        update.rankRtpTarget = body.rankRtpTarget;
+      if ('cardRtpTarget' in body || 'rankRtpTarget' in body || 'rtpToolEnabled' in body) {
+        const user = await base44.auth.me().catch(e => e.status === 401 ? null : Promise.reject(e));
+        if (user?.role !== 'admin') return Response.json({error:'Admin required'}, {status:403});
+        const target = body.cardRtpTarget;
+        if (!Number.isFinite(target) || target <= 0 || target > 100 || target !== body.rankRtpTarget) {
+          return Response.json({error:'One common target above 0 and up to 100 required'}, {status:400});
+        }
+        update.cardRtpTarget = update.rankRtpTarget = target;
       }
       if (Object.keys(update).length === 0) {
         return Response.json({ error: 'anteStructureId, cascadeEnabled or RTP settings required' }, { status: 400 });

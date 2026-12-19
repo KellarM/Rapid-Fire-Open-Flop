@@ -21,7 +21,8 @@ import { getStructureById, getSavedStructureId, saveStructureId, resolveAnteBonu
 import { getSavedBonusMultipliers, BONUS_MULTIPLIER_EVENT } from './bonusMultipliers';
 import { getSavedCascadeEnabled, saveCascadeEnabled, CASCADE_EVENT } from './cascadeBetting';
 import { getSavedRtpSettings, saveRtpSettings, RTP_EVENT, DEFAULT_RTP_SETTINGS } from './rtpTool';
-import { checkPosition, publishRtpSnapshot } from './rtpVerification';
+import { publishRtpSnapshot } from './rtpVerification';
+import { bonusCredit } from './positionPrice';
 import { playChipSound, resetSoundToDefaults } from './useGameSounds';
 import { bestHand, compare5, evaluate5, combinations } from './pokerEvaluator';
 
@@ -214,7 +215,8 @@ export function useGame() {
   const [bonus, setBonus] = useState(null);
   const [anteStructure, setAnteStructure] = useState(() => { try { return getSavedStructureId(); } catch { return 'C'; } });
   const [cascadeEnabled, setCascadeEnabled] = useState(() => { try { return getSavedCascadeEnabled(); } catch { return false; } });
-  const [rtpSettings, setRtpSettings] = useState(() => { try { return getSavedRtpSettings(); } catch { return { ...DEFAULT_RTP_SETTINGS }; } });
+  const [rtpSettings, setRtpSettings] = useState(DEFAULT_RTP_SETTINGS);
+  const [pricingStatus, setPricingStatus] = useState('loading');
 
   // ── Server-side source of truth for Ante Structure ──────────────────────
   // The Ante Bonus Structure is an operator-level game config stored server-
@@ -244,10 +246,12 @@ export function useGame() {
             cardTarget: typeof res.data.cardRtpTarget === 'number' ? res.data.cardRtpTarget : DEFAULT_RTP_SETTINGS.cardTarget,
             rankTarget: typeof res.data.rankRtpTarget === 'number' ? res.data.rankRtpTarget : DEFAULT_RTP_SETTINGS.rankTarget,
           };
+          if (!(next.cardTarget > 0 && next.cardTarget <= 100 && next.rankTarget === next.cardTarget)) throw new Error('Invalid target');
           setRtpSettings(next);
-          try { saveRtpSettings(next); } catch { /* cache best-effort */ }
-        }
-      } catch { /* keep localStorage fallback already set in state */ }
+          saveRtpSettings(next);
+          setPricingStatus('ready');
+        } else if (mounted) setPricingStatus('error');
+      } catch { if (mounted) setPricingStatus('error'); }
     })();
     return () => { mounted = false; };
   }, []);
@@ -297,6 +301,7 @@ export function useGame() {
     window.addEventListener(RTP_EVENT, handler);
     return () => window.removeEventListener(RTP_EVENT, handler);
   }, []);
+  const [terms, setTerms] = useState(null);
   const [bank, setBank] = useState(() => loadBankValue());
   // Persist bank value to localStorage + cookie on every change
   useEffect(() => { saveBankValue(bank); }, [bank]);
@@ -335,23 +340,24 @@ export function useGame() {
 
   // Compute post-flop odds after flop
   useEffect(() => {
-    if (revealed >= 3) {
+    if (deck.length >= 3 && terms) {
       setComputing(true);
       const id = setTimeout(() => {
-        const odds = computeOpenFlopOdds(deck.slice(0, 3), DEALER_STOCK, FIXED_HANDS);
+        const odds = computeOpenFlopOdds(deck.slice(0, 3), DEALER_STOCK, FIXED_HANDS, terms);
         setFlopOdds(odds);
         setComputing(false);
       }, 40);
       return () => clearTimeout(id);
     } else {
       setFlopOdds(null);
+      setComputing(false);
     }
-  }, [deck, revealed]);
+  }, [deck, terms]);
 
   const riverOdds = useMemo(() => {
     if (revealed < 4) return null;
-    return computeRiverOdds(deck.slice(0, 4), DEALER_STOCK);
-  }, [deck, revealed]);
+    return computeRiverOdds(deck.slice(0, 4), DEALER_STOCK, terms);
+  }, [deck, revealed, terms]);
 
   const boardTotals = useMemo(() => ({
     card: boardTotal(bets, 'card'),
@@ -383,13 +389,14 @@ export function useGame() {
   // ---- Actions ----
 
   const addToAnte = useCallback((amount) => {
+    if (pricingStatus !== 'ready') return;
     setAnte(a => {
       const next = +(a + amount).toFixed(2);
       if (next > bank) return bank;  // Can't ante more than you have
       setBank(b => Math.max(0, +(b - amount).toFixed(2)));  // Deduct immediately, never negative
       return next;
     });
-  }, [bank]);
+  }, [bank, pricingStatus]);
 
   const clearAnte = useCallback(() => {
     setBank(b => +(b + ante).toFixed(2));  // Refund the ante back to bank
@@ -402,10 +409,12 @@ export function useGame() {
   }, []);
 
   const deal = useCallback(() => {
-    if (ante <= 0) return;
+    if (ante <= 0 || pricingStatus !== 'ready') return;
     // Bank was already deducted in real-time as ante was built — no deduction here
     const shuffled = shuffleDeck(DEALER_STOCK);
     const community5 = dealCommunity(shuffled);
+    setTerms({target: rtpSettings.cardTarget / 100, multipliers: {...bonusMultipliers}, structure: anteStructure});
+    setComputing(true);
     setDeck(community5);
     setRevealed(3);
     setBets(emptyBets());
@@ -414,12 +423,15 @@ export function useGame() {
     setFlopOdds(null);
     setSelectedChip(ante);  // Auto-select the ante amount as the default betting chip
     setPhase('openflop');
-  }, [ante, bank]);
+  }, [ante, rtpSettings, bonusMultipliers, anteStructure, pricingStatus]);
 
   const placeBet = useCallback((board, position) => {
     // Phase guard: card/rank/color only during openflop; river only during postturn
     if (board === 'river' && phase !== 'postturn') return;
     if (board !== 'river' && phase !== 'openflop') return;
+    const quote = board === 'river' ? riverOdds?.[position] : board === 'card'
+      ? flopOdds?.cardOdds.find(o => o.handId === Number(position)) : flopOdds?.[`${board}Odds`]?.[position];
+    if (!quote || quote.locked) return;
     const amount = selectedChip;
     if (!amount || amount <= 0) return;  // No chip selected
     if (bank < amount) return;  // Insufficient funds
@@ -455,7 +467,7 @@ export function useGame() {
     });
     // Play chip sound directly — no callback, no return value, no middleman
     playChipSound();
-  }, [phase, selectedChip, ante, bank, bets, cascadeEnabled]);
+  }, [phase, selectedChip, ante, bank, bets, cascadeEnabled, flopOdds, riverOdds]);
 
   const removeBet = useCallback((board, position) => {
     // Phase guard: can only remove bets during the phase they were placed
@@ -504,16 +516,7 @@ export function useGame() {
     const bonusCardIdx = secureRandInt(9);      // 0-9
     const bonusRankIdx = secureRandInt(6);      // 0-6
     const bonusColorRiverIdx = secureRandInt(7); // 0-7 (0-5=color, 6-7=river)
-    const cardMult = bonusMultipliers.card;
-    const rankMult = bonusMultipliers.rank;
-    const colorRiverMult = bonusMultipliers.colorRiver;
-    // ── DIAGNOSTIC: trace multiplier values at resolution time ──
-    console.log("[useGame] BONUS RESOLVE — multipliers in use:", { card: cardMult, rank: rankMult, colorRiver: colorRiverMult, rawState: bonusMultipliers });
-    try {
-      const stored = localStorage.getItem("rfpf_bonus_multipliers");
-      console.log("[useGame] BONUS RESOLVE — localStorage raw:", stored);
-    } catch {}
-
+    const {card: cardMult, rank: rankMult, colorRiver: colorRiverMult} = terms.multipliers;
     let bonusWinnings = 0;
     let cardWon = false, rankWon = false, colorRiverWon = false;
     let cardPayout = 0, rankPayout = 0, colorRiverPayout = 0;
@@ -524,8 +527,8 @@ export function useGame() {
         d => d.won && Number(d.id) === (bonusCardIdx + 1)
       );
       if (cardDetail) {
-        cardWon = true;
-        cardPayout = Math.round(cardDetail.amt * cardDetail.payout * (cardMult - 1) * 100) / 100;
+        cardPayout = bonusCredit(cardDetail, cardMult);
+        cardWon = cardPayout > 0;
         bonusWinnings += cardPayout;
       }
     }
@@ -537,8 +540,8 @@ export function useGame() {
         d => d.won && d.label === rankLabel
       );
       if (rankDetail) {
-        rankWon = true;
-        rankPayout = Math.round(rankDetail.amt * rankDetail.payout * (rankMult - 1) * 100) / 100;
+        rankPayout = bonusCredit(rankDetail, rankMult);
+        rankWon = rankPayout > 0;
         bonusWinnings += rankPayout;
       }
     }
@@ -551,8 +554,8 @@ export function useGame() {
         d => d.won && d.k === colorKey
       );
       if (colorDetail) {
-        colorRiverWon = true;
-        colorRiverPayout = Math.round(colorDetail.amt * colorDetail.payout * (colorRiverMult - 1) * 100) / 100;
+        colorRiverPayout = bonusCredit(colorDetail, colorRiverMult);
+        colorRiverWon = colorRiverPayout > 0;
         bonusWinnings += colorRiverPayout;
       }
     } else {
@@ -561,8 +564,8 @@ export function useGame() {
       const riverDetail = (Array.isArray(settlement.details.river) ? settlement.details.river : [])
         .find(d => d.won && d.side === riverSide);
       if (riverDetail) {
-        colorRiverWon = true;
-        colorRiverPayout = Math.round(riverDetail.amt * riverDetail.payout * (colorRiverMult - 1) * 100) / 100;
+        colorRiverPayout = bonusCredit(riverDetail, colorRiverMult);
+        colorRiverWon = colorRiverPayout > 0;
         bonusWinnings += colorRiverPayout;
       }
     }
@@ -591,7 +594,7 @@ export function useGame() {
 
     // ── ANTE BONUS RESOLUTION ───────────────────────────────────────────
     // Check qualifying boards: player bet >= ante on one winning position per board
-    const anteStruct = getStructureById(anteStructure);
+    const anteStruct = getStructureById(terms.structure);
     const cardQual = boardQualifies(settlement.details.card, ante);
     const rankQual = boardQualifies(settlement.details.rank, ante);
     const colorQual = boardQualifies(settlement.details.color, ante);
@@ -608,7 +611,7 @@ export function useGame() {
 
     // Attach ante bonus to result for display
     settlement.anteBonus = {
-      structureId: anteStructure,
+      structureId: terms.structure,
       structureName: anteStruct.name,
       boardsWon: qualifyingBoardsWon,
       cardQual, rankQual, colorQual, riverQual,
@@ -634,7 +637,7 @@ export function useGame() {
           handIndex: hid,
           probability: odds ? odds.probability : 0,
           payout: odds ? odds.payout : 0,
-          rtp: odds ? odds.probability * (odds.payout + 1) : 0,
+          rtp: odds?.rtp ?? 0,
         };
       });
 
@@ -644,7 +647,7 @@ export function useGame() {
         position: rankLabel,
         probability: flopOdds.rankOdds[rankLabel].probability,
         payout: flopOdds.rankOdds[rankLabel].payout,
-        rtp: flopOdds.rankOdds[rankLabel].probability * (flopOdds.rankOdds[rankLabel].payout + 1),
+        rtp: flopOdds.rankOdds[rankLabel].rtp ?? 0,
       }] : [];
 
       // Color board winner
@@ -653,7 +656,7 @@ export function useGame() {
         position: colorKey,
         probability: flopOdds.colorOdds[colorKey].probability,
         payout: flopOdds.colorOdds[colorKey].payout,
-        rtp: flopOdds.colorOdds[colorKey].probability * (flopOdds.colorOdds[colorKey].payout + 1),
+        rtp: flopOdds.colorOdds[colorKey].rtp ?? 0,
       }] : [];
 
       // River board winner
@@ -662,7 +665,7 @@ export function useGame() {
         position: riverSide,
         probability: riverOdds[riverSide].probability,
         payout: riverOdds[riverSide].payout,
-        rtp: riverOdds[riverSide].probability * (riverOdds[riverSide].payout + 1),
+        rtp: riverOdds[riverSide].rtp ?? 0,
       }] : [];
 
       // Blended RTPs
@@ -688,7 +691,7 @@ export function useGame() {
       console.error('[Capture] Error:', captureErr);
     }
 
-  }, [deck, bets, flopOdds, riverOdds, anteStructure, bonusMultipliers]);
+  }, [deck, bets, flopOdds, riverOdds, terms, ante]);
 
   const fold = useCallback(() => {
     const refund = boardTotals.card + boardTotals.rank + boardTotals.color + boardTotals.river;
@@ -847,44 +850,20 @@ export function useGame() {
     return result.resolution.riverLow ? 'low' : 'high';
   }, [phase, result]);
 
-  // ■■ RTP tool — per-position pass/fail for the Card and Rank boards ■■■■
-  // Analytical only: reads the odds already on offer and compares each
-  // unlocked position's return against the operator's target. Locked
-  // positions are excluded — they aren't bettable, so pass/fail doesn't
-  // apply. Nothing here changes payouts, settlement or gameplay.
   const rtpChecks = useMemo(() => {
-    if (!rtpSettings.enabled || revealed < 3 || !flopOdds) return null;
-    const card = {};
-    for (const o of flopOdds.cardOdds) {
-      if (o.locked) continue;
-      const c = checkPosition(o.probability, o.payout, rtpSettings.cardTarget);
-      if (c) card[o.handId] = c;
-    }
-    const rank = {};
-    for (const label of Object.keys(flopOdds.rankOdds)) {
-      const o = flopOdds.rankOdds[label];
-      if (o.locked) continue;
-      const c = checkPosition(o.probability, o.payout, rtpSettings.rankTarget);
-      if (c) rank[label] = c;
-    }
-    return { card, rank };
-  }, [rtpSettings, flopOdds, revealed]);
+    if (!rtpSettings.enabled || !flopOdds) return null;
+    const check = o => !o || o.locked ? null : { rtp:o.rtp, ok:Math.abs(o.rtp - terms.target) < 1e-10 };
+    const map = odds => Object.fromEntries(Object.entries(odds).map(([key,o]) => [key,check(o)]));
+    return { card: Object.fromEntries(flopOdds.cardOdds.map(o => [o.handId,check(o)])),
+      rank:map(flopOdds.rankOdds), color:map(flopOdds.colorOdds), river:map({ low:riverOdds?.low, high:riverOdds?.high }) };
+  }, [rtpSettings.enabled, flopOdds, terms, riverOdds]);
 
-  // ■■ RTP tool — publish the live flop for the operator's justification ■■
-  // The RTP panel subscribes to this so it can enumerate the 406 runouts for
-  // the hand actually in play, instead of an arbitrary flop.
   useEffect(() => {
-    if (revealed >= 3 && flopOdds) {
-      publishRtpSnapshot({
-        flop: deck.slice(0, 3),
-        cardOdds: flopOdds.cardOdds,
-        rankOdds: flopOdds.rankOdds,
-        boardWinProb: flopOdds.boardWinProb,
-      });
-    } else {
-      publishRtpSnapshot(null);
-    }
-  }, [flopOdds, revealed, deck]);
+    publishRtpSnapshot(flopOdds && revealed >= 3 ? {
+      flop: deck.slice(0,3), turn: revealed >= 4 ? deck[3] : null,
+      flopOdds, riverOdds, terms, bets, ante
+    } : null);
+  }, [flopOdds, revealed, deck, riverOdds, terms, bets, ante]);
 
   return {
     phase,
@@ -906,7 +885,8 @@ export function useGame() {
     caps,
     totalWagered,
     computing,
-    statusMessage,
+    pricingStatus,
+    statusMessage: pricingStatus === 'ready' ? statusMessage : pricingStatus === 'loading' ? 'Loading payout settings…' : 'Payout settings unavailable. Clear any Ante and reload before playing.',
     handEvals,
     leadingHandIds,
     winnerHandIds,
@@ -917,7 +897,7 @@ export function useGame() {
     leadingRiverSide,
     winnerRiverSide,
     bonus,
-    anteStructure,
+    anteStructure: phase === 'ante' ? anteStructure : terms.structure,
     cascadeEnabled,
     rtpChecks,
     actions: {

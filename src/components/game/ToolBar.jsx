@@ -340,8 +340,7 @@ function AnteStructureModal({ onClose }) {
         <div style={{ overflowY: 'auto', padding: '18px 22px', flex: 1, display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div style={{ fontSize: 11, color: MUTED, marginBottom: 4 }}>
             Qualifier: player must bet the full Ante on ONE position per board and win it for that board to count.
-            Select a structure, then press SAVE to apply. Changes go live to the current session
-            (GLI-21: allow idle time before switching mid-shift).
+            Select a structure, then press SAVE to apply it from the next deal.
           </div>
 
           {ANTE_STRUCTURES.map(s => {
@@ -367,48 +366,14 @@ function AnteStructureModal({ onClose }) {
                     {isActive && (
                       <span style={{ fontSize: 9, color: GOLD_BRIGHT, fontWeight: 700, background: 'rgba(202,138,4,0.15)', padding: '2px 6px', borderRadius: 4 }}>ACTIVE</span>
                     )}
-                    {s.viable
-                      ? <span style={{ fontSize: 9, color: GREEN, fontWeight: 700, background: 'rgba(34,197,94,0.15)', padding: '2px 6px', borderRadius: 4 }}>VIABLE</span>
-                      : <span style={{ fontSize: 9, color: RED, fontWeight: 700, background: 'rgba(239,68,68,0.15)', padding: '2px 6px', borderRadius: 4 }}>PLAYER EDGE</span>
-                    }
                   </div>
                 </div>
                 <div style={{ fontSize: 11, color: BODY_TEXT }}>{s.short}</div>
-                {/* RTP bar chart */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 2 }}>
-                  <div style={{ flex: 1, height: 7, background: 'rgba(255,255,255,0.08)', borderRadius: 3, overflow: 'hidden' }}>
-                    <div style={{
-                      width: `${Math.min(100, Math.max(0, s.blendedRtp))}%`,
-                      height: '100%',
-                      borderRadius: 3,
-                      background: s.blendedRtp > 100
-                        ? 'linear-gradient(90deg, #ef4444, #dc2626)'
-                        : s.blendedRtp >= 95
-                          ? 'linear-gradient(90deg, #22c55e, #16a34a)'
-                          : 'linear-gradient(90deg, #f59e0b, #d97706)',
-                    }} />
-                  </div>
-                  <span style={{
-                    fontSize: 11, fontWeight: 800, minWidth: 62, textAlign: 'right',
-                    color: s.blendedRtp > 100 ? RED : s.blendedRtp >= 95 ? GREEN : '#f59e0b',
-                  }}>
-                    {s.blendedRtp.toFixed(2)}% RTP
-                  </span>
-                </div>
-                <div style={{ display: 'flex', gap: 14, fontSize: 10, color: MUTED }}>
-                  <span>Ante RTP: <b style={{ color: BODY_TEXT }}>{s.anteRtp.toFixed(2)}%</b></span>
-                  <span>House Edge: <b style={{ color: s.houseEdge >= 0 ? GREEN : RED }}>{s.houseEdge >= 0 ? '+' : ''}{s.houseEdge.toFixed(2)}%</b></span>
-                </div>
               </button>
             );
           })}
 
-          {/* Legend */}
-          <div style={{ display: 'flex', gap: 14, fontSize: 10, color: 'rgba(197,160,89,0.5)', paddingTop: 6, borderTop: '1px solid rgba(202,138,4,0.2)' }}>
-            <span>🟢 95–100% RTP</span>
-            <span>🟡 85–95% RTP</span>
-            <span>🔴 &gt;100% (player edge — non-viable)</span>
-          </div>
+          <div style={{color:MUTED,fontSize:12}}>See RTP → Ante analysis for returns based on the current hand and wagers.</div>
         </div>
 
         {/* Footer */}
@@ -534,9 +499,7 @@ function BonusMultiplierModal({ onClose }) {
         {/* Body */}
         <div style={{ overflowY: 'auto', padding: '18px 22px', flex: 1, display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div style={{ fontSize: 11, color: MUTED }}>
-            Set the gross multiplier for each RNG Bonus area — enter the TOTAL payout multiple
-            on the winning bet (e.g. 5 = position pays 5x total). Changes apply live to the
-            current session. For testing purposes only until values are re-certified.
+            Multipliers apply to positive profit, not the stake. Changes on this device affect the next deal. Base odds adjust to keep the bonus inside the RTP target.
           </div>
 
           {LINES.map(line => (
@@ -1376,7 +1339,7 @@ export default function ToolBar() {
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               flexShrink: 0, fontSize: 12,
             }}>⚙</span>
-            CERTIFICATION TEST
+            LEGACY TEST (NOT OPTION B)
           </button>
 
           <button

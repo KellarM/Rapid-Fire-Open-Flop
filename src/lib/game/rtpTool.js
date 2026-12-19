@@ -1,10 +1,5 @@
-// RTP Verification Tool settings — operator-configurable.
-//
-// When enabled, the operator's target return is checked against the odds
-// actually offered on the Card and Rank boards, position by position, after
-// every flop. The target is ANALYTICAL ONLY — it never changes payouts,
-// settlement or the house edge, so play is identical whether the tool is on
-// or off.
+// cardTarget is the master pricing percentage; rankTarget mirrors it for compatibility.
+// enabled controls only the live indicators.
 //
 // Mirrors the Cascade / Ante Structure persistence pattern: localStorage +
 // cookie fallback for instant load, plus a custom event for live-sync to a

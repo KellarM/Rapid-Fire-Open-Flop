@@ -4,11 +4,8 @@
 import { bestHand, evaluate5, compare5, combinations } from './pokerEvaluator.js';
 import { cardColor, isLowRank, cardKey, CAT_TO_LABEL } from './cards.js';
 
-// Uniform house edge — all boards at 96.5% RTP (target certified build)
-export const HOUSE_EDGE_CARD  = 0.035;  // Card Board: 96.5% RTP
-export const HOUSE_EDGE_RANK  = 0.035;  // Rank Board: 96.5% RTP
-export const HOUSE_EDGE_COLOR = 0.035;  // Color Board: 96.5% RTP
-export const HOUSE_EDGE_RIVER = 0.035;  // River Board: 96.5% RTP
+import { positionPrice } from './positionPrice.js';
+import { DEFAULT_BONUS_MULTIPLIERS } from './bonusMultipliers.js';
 export const LOCKOUT_THRESHOLD = 0.80; // Lockout dominant positions at 80% (tightened from 90%)
 
 // Odds thresholds — positions outside this payout window are dead (not bettable)
@@ -18,28 +15,9 @@ export const ODDS_THRESHOLD_CARD_HIGH = 400;   // Card Board max odds — locked
 export const ODDS_THRESHOLD_CARD_LOW  = 0.1;   // Card Board min odds — locked at 0.1:1 or lower
 export const ODDS_THRESHOLD_RANK_HIGH = 400;   // Rank Board max odds — locked at 400:1 or higher
 export const ODDS_THRESHOLD_RANK_LOW  = 0.1;   // Rank Board min odds — locked at 0.1:1 or lower
-// NOTE: Color and River boards intentionally do NOT use odds thresholds.
-// Color Board is locked at a pre-certified 96% RTP with fixed payouts as low as
-// 0.856:1 by design (3 positions always live per flop state) — a 1.1 floor would
-// falsely kill one of the 3 live positions on every single flop.
-// River Board is an inherently near-50/50 bet — at 3.5% house edge (96.5% RTP),
-// payouts run ~0.69-1.25:1 almost always, so a 1.1 floor locks BOTH sides most rounds.
-// Bug found and fixed 2026-08-03: these were mistakenly added without being
-// requested (only Card/Rank thresholds were asked for) and broke live gameplay.
-
-// Check if a payout falls outside a given threshold window
-function payoutOutsideThresholds(payout, high, low) {
-  if (payout === null) return true;
-  return payout > high || payout < low;
-}
-
-// Correct flat house-edge formula: EV = -HE regardless of probability
-// payout = (1 - HE) / p - 1
-// This ensures the casino holds exactly HE per dollar bet at every probability.
-// (The old formula (1/p-1)*(1-HE) only held ~HE*(1-p), which nearly vanished at high probs.)
-function payoutFromProb(p, houseEdge) {
-  if (p <= 0) return null;
-  return (1 - houseEdge) / p - 1;
+function offer(price, high = Infinity, low = 0) {
+  const reason = lockReasonFor(price.probability, price.payout, high, low);
+  return { ...price, reason, locked: !!reason };
 }
 
 // Determine specific lock reason for display: 'dead', 'dominant', 'threshold-high', 'threshold-low', or null
@@ -54,7 +32,8 @@ function lockReasonFor(p, payout, high, low) {
 
 // Compute exact odds for every position after the flop (3 community cards).
 // remaining = 29 cards, C(29,2) = 406 turn+river combinations.
-export function computeOpenFlopOdds(flop, stock, hands) {
+export function computeOpenFlopOdds(flop, stock, hands, {target = .965, multipliers = DEFAULT_BONUS_MULTIPLIERS} = {}) {
+  const ties = hands.map(() => 0);
   const flopKeys = new Set(flop.map(cardKey));
   const remaining = stock.filter(c => !flopKeys.has(cardKey(c)));
   const combos = combinations(remaining, 2); // 406
@@ -79,9 +58,12 @@ export function computeOpenFlopOdds(flop, stock, hands) {
       for (let i = 1; i < handResults.length; i++) {
         if (compare5(handResults[i], best) > 0) best = handResults[i];
       }
-      for (let i = 0; i < handResults.length; i++) {
-        if (compare5(handResults[i], best) === 0) cardWins[i]++;
-      }
+      const winners = handResults.map(hr => compare5(hr, best) === 0);
+      const split = winners.filter(Boolean).length > 1;
+      winners.forEach((won, i) => {
+        if (won) cardWins[i]++;
+        if (won && split) ties[i]++;
+      });
       rankWins[best.category] = (rankWins[best.category] || 0) + 1;
     } else {
       boardWins++;
@@ -100,66 +82,33 @@ export function computeOpenFlopOdds(flop, stock, hands) {
     total++;
   }
 
-  const cardOdds = hands.map((h, i) => {
-    const wins = cardWins[i];
-    const p = wins / total;
-    return {
-      handId: h.id,
-      wins,
-      probability: p,
-      payout: payoutFromProb(p, HOUSE_EDGE_CARD),
-      locked: p === 0 || p > LOCKOUT_THRESHOLD || payoutOutsideThresholds(payoutFromProb(p, HOUSE_EDGE_CARD), ODDS_THRESHOLD_CARD_HIGH, ODDS_THRESHOLD_CARD_LOW),
-      reason: lockReasonFor(p, payoutFromProb(p, HOUSE_EDGE_CARD), ODDS_THRESHOLD_CARD_HIGH, ODDS_THRESHOLD_CARD_LOW)
-    };
-  });
-
-  const rankOdds = {};
-  for (const cat of Object.keys(CAT_TO_LABEL)) {
-    const label = CAT_TO_LABEL[cat];
-    const wins = rankWins[cat] || 0;
-    const p = wins / total;
-    rankOdds[label] = {
-      wins,
-      probability: p,
-      payout: payoutFromProb(p, HOUSE_EDGE_RANK),
-      locked: p === 0 || p > LOCKOUT_THRESHOLD || payoutOutsideThresholds(payoutFromProb(p, HOUSE_EDGE_RANK), ODDS_THRESHOLD_RANK_HIGH, ODDS_THRESHOLD_RANK_LOW),
-      reason: lockReasonFor(p, payoutFromProb(p, HOUSE_EDGE_RANK), ODDS_THRESHOLD_RANK_HIGH, ODDS_THRESHOLD_RANK_LOW)
-    };
+  const cardOdds = hands.map((h, i) => ({
+    handId: h.id,
+    ...offer(positionPrice(cardWins[i], total, target, multipliers.card, 10, ties[i]), ODDS_THRESHOLD_CARD_HIGH, ODDS_THRESHOLD_CARD_LOW)
+  }));
+  const rankOdds = {}, colorOdds = {};
+  for (const [cat,label] of Object.entries(CAT_TO_LABEL)) {
+    rankOdds[label] = offer(positionPrice(rankWins[cat] || 0, total, target, multipliers.rank, 7), ODDS_THRESHOLD_RANK_HIGH, ODDS_THRESHOLD_RANK_LOW);
   }
-
-  const colorOdds = {};
-  for (const k of ['3R', '4R', '5R', '3B', '4B', '5B']) {
-    const wins = colorWins[k];
-    const p = wins / total;
-    colorOdds[k] = {
-      wins,
-      probability: p,
-      payout: payoutFromProb(p, HOUSE_EDGE_COLOR),
-      locked: p === 0 || p > LOCKOUT_THRESHOLD,
-      reason: p === 0 ? 'dead' : (p > LOCKOUT_THRESHOLD ? 'dominant' : null)
-    };
+  for (const [key,wins] of Object.entries(colorWins)) {
+    colorOdds[key] = offer(positionPrice(wins, total, target, multipliers.colorRiver, 8));
   }
-
   return {
-    cardOdds,
-    rankOdds,
-    colorOdds,
+    cardOdds, rankOdds, colorOdds, target,
     boardWinProb: boardWins / total,
     total
   };
 }
 
 // Post-Turn River odds: LOW (2-7) vs HIGH (8-A) from the 28 remaining cards.
-export function computeRiverOdds(board4, stock) {
+export function computeRiverOdds(board4, stock, {target = .965, multipliers = DEFAULT_BONUS_MULTIPLIERS} = {}) {
   const boardKeys = new Set(board4.map(cardKey));
   const remaining = stock.filter(c => !boardKeys.has(cardKey(c)));
   const lowCount = remaining.filter(c => isLowRank(c.rank)).length;
   const highCount = remaining.length - lowCount;
-  const pLow = lowCount / remaining.length;
-  const pHigh = highCount / remaining.length;
+  const side = count => ({ count, ...offer(positionPrice(count, remaining.length, target, multipliers.colorRiver, 8)) });
   return {
-    low: { count: lowCount, probability: pLow, payout: payoutFromProb(pLow, HOUSE_EDGE_RIVER), locked: pLow === 0 || pLow > LOCKOUT_THRESHOLD },
-    high: { count: highCount, probability: pHigh, payout: payoutFromProb(pHigh, HOUSE_EDGE_RIVER), locked: pHigh === 0 || pHigh > LOCKOUT_THRESHOLD },
+    low: side(lowCount), high: side(highCount),
     remaining: remaining.length
   };
 }

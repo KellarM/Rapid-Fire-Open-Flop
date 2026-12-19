@@ -210,7 +210,8 @@ export default function GameTable() {
       ? `ANTE ${formatMoney(game.ante)} — PRESS TO DEAL FLOP`
       : 'SELECTING A CHIP PLACES AN ANTE, THEN DEAL';
     mobileInstruction = subLabel;
-    canDeal = game.ante > 0 && game.ante <= game.bank;
+    canDeal = game.pricingStatus === 'ready' && game.ante > 0 && game.ante <= game.bank;
+    if (game.pricingStatus !== 'ready') subLabel = mobileInstruction = game.statusMessage;
   } else if (phase === 'openflop') {
     dealLabel = 'DEAL TURN';
     subLabel  = game.selectedChip

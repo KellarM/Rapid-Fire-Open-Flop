@@ -163,7 +163,7 @@ export default function GameRulesModal({ isOpen, onClose }) {
 
               <Section title="Bonus Round" defaultOpen={false}>
                 <p className="text-gray-400 text-xs mb-3">During resolution, the game randomly highlights one Card Hand position, one Rank position, and one Color or River position.</p>
-                <Rule label="Bonus Payout">If your winning bet lands on a highlighted position, that bet pays out at {bonusMults.card}× for Card Hands, {bonusMults.rank}× for Rank Hands, and {bonusMults.colorRiver}× for Color &amp; River — instead of its normal odds.</Rule>
+                <Rule label="Bonus Payout">The bonus multiplies positive profit, not the stake: {bonusMults.card}× for Card Hands, {bonusMults.rank}× for Rank Hands, and {bonusMults.colorRiver}× for Color &amp; River. A tie with no profit earns no extra bonus.</Rule>
                 <Rule label="Losing Bets">A bet that loses does not receive a bonus payout, even if its position is highlighted.</Rule>
               </Section>
 
@@ -192,7 +192,7 @@ export default function GameRulesModal({ isOpen, onClose }) {
               </Section>
 
               <Section title="Odds &amp; RTP" defaultOpen={false}>
-                <p className="text-gray-400 text-xs italic">Odds and RTP information will be added in a future update.</p>
+                <p className="text-gray-400 text-xs italic">Each position’s theoretical return includes bonus draws and excludes the Ante. A tied Card win returns 52.5% of the normal return including stake, before bonus. Displayed odds are rounded; base returns and extra bonuses are calculated separately at full odds and rounded to cents. Small bets can differ substantially from the target.</p>
               </Section>
 
             </div>
